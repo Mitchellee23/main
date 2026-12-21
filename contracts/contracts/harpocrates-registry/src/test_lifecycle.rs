@@ -705,8 +705,8 @@ fn history_reads_at_history_cap_fail_cleanly() {
 
 #[test]
 fn lifecycle_expiry_event_contains_proof_reason_and_admin() {
-    use soroban_sdk::{Map, Symbol, TryFromVal, TryIntoVal, Val};
     use soroban_sdk::xdr::ContractEventBody;
+    use soroban_sdk::{Map, Symbol, TryFromVal, TryIntoVal, Val};
 
     let (env, contract_id, admin) = init_registry();
     let client = HarpocratesRegistryClient::new(&env, &contract_id);
@@ -725,14 +725,27 @@ fn lifecycle_expiry_event_contains_proof_reason_and_admin() {
     let emitted_id: BytesN<32> = topic.try_into_val(&env).unwrap();
     assert_eq!(emitted_id, proof_id);
     let data: Map<Symbol, Val> = body.data.clone().try_into_val(&env).unwrap();
-    let actor: Address = data.get(Symbol::new(&env, "admin")).unwrap().try_into_val(&env).unwrap();
+    let actor: Address = data
+        .get(Symbol::new(&env, "admin"))
+        .unwrap()
+        .try_into_val(&env)
+        .unwrap();
     assert_eq!(actor, admin);
     assert_eq!(data.len(), 2);
-    assert_eq!(event_test_utils::event_u32_field(&raw[1], "reason_code"), Some(255));
-    assert_eq!(client.get_proof_status(&proof_id), ProofVerificationStatus::Expired);
+    assert_eq!(
+        event_test_utils::event_u32_field(&raw[1], "reason_code"),
+        Some(255)
+    );
+    assert_eq!(
+        client.get_proof_status(&proof_id),
+        ProofVerificationStatus::Expired
+    );
     assert_eq!(client.get_proof_history_count(&proof_id), 2);
 
-    assert_eq!(client.try_expire_proof(&admin, &proof_id, &1), Err(Ok(RegistryError::AlreadyExpired)));
+    assert_eq!(
+        client.try_expire_proof(&admin, &proof_id, &1),
+        Err(Ok(RegistryError::AlreadyExpired.into()))
+    );
     assert_eq!(env.events().all().events().len(), 0);
     assert_eq!(client.get_proof_history_count(&proof_id), 2);
 }
@@ -746,9 +759,15 @@ fn lifecycle_revoked_proof_cannot_expire() {
     client.register_source(&source, &b32(&env, 0xE2), &b32(&env, 0xE3), &proof_id);
     client.revoke_proof(&admin, &proof_id);
 
-    assert_eq!(client.try_expire_proof(&admin, &proof_id, &1), Err(Ok(RegistryError::ProofAlreadyRevoked)));
+    assert_eq!(
+        client.try_expire_proof(&admin, &proof_id, &1),
+        Err(Ok(RegistryError::ProofAlreadyRevoked.into()))
+    );
     assert_eq!(env.events().all().events().len(), 0);
-    assert_eq!(client.get_proof_status(&proof_id), ProofVerificationStatus::Revoked);
+    assert_eq!(
+        client.get_proof_status(&proof_id),
+        ProofVerificationStatus::Revoked
+    );
     assert_eq!(client.get_proof_history_count(&proof_id), 2);
 }
 
@@ -760,10 +779,19 @@ fn lifecycle_expiry_rejects_invalid_reason_and_non_admin_atomically() {
     let proof_id = b32(&env, 0xF1);
     client.register_source(&source, &b32(&env, 0xF2), &b32(&env, 0xF3), &proof_id);
 
-    assert_eq!(client.try_expire_proof(&source, &proof_id, &1), Err(Ok(RegistryError::Unauthorized)));
+    assert_eq!(
+        client.try_expire_proof(&source, &proof_id, &1),
+        Err(Ok(RegistryError::Unauthorized.into()))
+    );
     assert_eq!(env.events().all().events().len(), 0);
-    assert_eq!(client.try_expire_proof(&admin, &proof_id, &256), Err(Ok(RegistryError::InvalidReasonCode)));
+    assert_eq!(
+        client.try_expire_proof(&admin, &proof_id, &256),
+        Err(Ok(RegistryError::InvalidReasonCode.into()))
+    );
     assert_eq!(env.events().all().events().len(), 0);
-    assert_eq!(client.get_proof_status(&proof_id), ProofVerificationStatus::Valid);
+    assert_eq!(
+        client.get_proof_status(&proof_id),
+        ProofVerificationStatus::Valid
+    );
     assert_eq!(client.get_proof_history_count(&proof_id), 1);
 }
