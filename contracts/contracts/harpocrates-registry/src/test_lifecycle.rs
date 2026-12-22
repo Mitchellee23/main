@@ -718,8 +718,14 @@ fn lifecycle_expiry_event_contains_proof_reason_and_admin() {
     let events = env.events().all();
     let raw = events.events();
     assert_eq!(raw.len(), 2);
-    assert_eq!(event_test_utils::count_events(&env, &["proof", "history"]), 1);
-    assert_eq!(event_test_utils::count_events(&env, &["proof", "expire"]), 1);
+    assert_eq!(
+        event_test_utils::count_events(&env, &["proof", "history"]),
+        1
+    );
+    assert_eq!(
+        event_test_utils::count_events(&env, &["proof", "expire"]),
+        1
+    );
     let ContractEventBody::V0(body) = &raw[1].body;
     let topic = Val::try_from_val(&env, body.topics.get(2).unwrap()).unwrap();
     let emitted_id: BytesN<32> = topic.try_into_val(&env).unwrap();
