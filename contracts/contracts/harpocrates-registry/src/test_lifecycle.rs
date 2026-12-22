@@ -744,7 +744,9 @@ fn lifecycle_expiry_event_contains_proof_reason_and_admin() {
 
     assert_eq!(
         client.try_expire_proof(&admin, &proof_id, &1),
-        Err(Ok(RegistryError::AlreadyExpired.into()))
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            RegistryError::AlreadyExpired as u32
+        )))
     );
     assert_eq!(env.events().all().events().len(), 0);
     assert_eq!(client.get_proof_history_count(&proof_id), 2);
@@ -761,7 +763,9 @@ fn lifecycle_revoked_proof_cannot_expire() {
 
     assert_eq!(
         client.try_expire_proof(&admin, &proof_id, &1),
-        Err(Ok(RegistryError::ProofAlreadyRevoked.into()))
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            RegistryError::ProofAlreadyRevoked as u32
+        )))
     );
     assert_eq!(env.events().all().events().len(), 0);
     assert_eq!(
@@ -781,12 +785,16 @@ fn lifecycle_expiry_rejects_invalid_reason_and_non_admin_atomically() {
 
     assert_eq!(
         client.try_expire_proof(&source, &proof_id, &1),
-        Err(Ok(RegistryError::Unauthorized.into()))
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            RegistryError::Unauthorized as u32
+        )))
     );
     assert_eq!(env.events().all().events().len(), 0);
     assert_eq!(
         client.try_expire_proof(&admin, &proof_id, &256),
-        Err(Ok(RegistryError::InvalidReasonCode.into()))
+        Err(Ok(soroban_sdk::Error::from_contract_error(
+            RegistryError::InvalidReasonCode as u32
+        )))
     );
     assert_eq!(env.events().all().events().len(), 0);
     assert_eq!(
